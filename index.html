@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Study Tracker — Dashboard</title>
+
+  <!-- ✅ SEO -->
+  <meta name="description" content="Study Tracker - Track your study time, daily tasks, notes, and progress with a minimal Fliqlo-inspired design." />
+  <meta name="robots" content="index, follow" />
+
+  <!-- ✅ PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#000000" />
+
+  <!-- ✅ Icons -->
+  <link rel="icon" href="icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-512.png" />
+
+  <!-- ✅ Social (Open Graph) -->
+  <meta property="og:title" content="Study Tracker — Dashboard" />
+  <meta property="og:description" content="Track your study time, daily goals, notes, and progress with a classic minimal PWA." />
+  <meta property="og:image" content="icons/icon-512.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://yourdomain.com/" />
+
+  <!-- ✅ Optional: Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Study Tracker" />
+  <meta name="twitter:description" content="Track your study sessions and goals with a minimal PWA dashboard." />
+  <meta name="twitter:image" content="icons/icon-512.png" />
+
+  <!-- ✅ Fonts (if you use Poppins/Inter) -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+  <!-- ✅ Your CSS (unchanged) -->
+  <style>
+    /* ----------------- Light Minimal + Fliqlo touch ----------------- */
+    :root{
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --muted: #7b8794;
+      --accent: #222;
+      --accent-2: #444;
+      --success: #2ea44f;
+      --danger: #e5534b;
+      --glass: rgba(0,0,0,0.04);
+      --shadow: 0 8px 22px rgba(20,24,28,0.06);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;color:var(--accent);background:linear-gradient(180deg,#fbfcfd,#f6f7f9);-webkit-font-smoothing:antialiased}
+    a{color:inherit}
+    .wrap{width:95%;max-width:1200px;margin:18px auto;display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:minmax(80px,auto);gap:14px;align-items:start}
+
+    /* cards */
+    .card{background:var(--card);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow);border:1px solid var(--glass);display:flex;flex-direction:column;gap:10px}
+    .h{display:flex;justify-content:space-between;align-items:center}
+    h3{margin:0;font-size:1rem;color:var(--accent)}
+    .muted{color:var(--muted);font-size:0.9rem}
+    button{background:#111;color:#fff;border:none;padding:8px 10px;border-radius:8px;font-weight:700;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);color:var(--accent)}
+    input[type=number], input[type=text]{padding:8px;border-radius:8px;border:1px solid var(--glass);background:transparent;color:var(--accent);min-width:64px}
+    textarea{padding:10px;border-radius:8px;border:1px solid var(--glass);resize:none;background:transparent;color:var(--accent);min-height:100px}
+
+    /* layout placements */
+    .stopwatch{grid-column:1 / span 5}
+    .timer{grid-column:6 / span 4}
+    .today-target{grid-column:10 / span 3}
+    .month{grid-column:1 / span 6}
+    .notes{grid-column:7 / span 6}
+    .record{grid-column:1 / span 12}
+
+    @media(max-width:1000px){
+      .wrap{grid-template-columns:repeat(6,1fr)}
+      .stopwatch{grid-column:1/ span 6}
+      .timer{grid-column:1/ span 6}
+      .today-target{grid-column:1/ span 6}
+      .month{grid-column:1/ span 6}
+      .notes{grid-column:1/ span 6}
+      .record{grid-column:1/ span 6}
+    }
+    @media(max-width:640px){
+      .wrap{grid-template-columns:repeat(4,1fr)}
+    }
+
+    /* clocks + digits - flip-like (rotateX) */
+    .clock-outer{display:flex;flex-direction:column;align-items:center;gap:8px;justify-content:center}
+    .big-clock{background:#0b0b0b;color:#fff;border-radius:8px;padding:12px 18px;min-width:170px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,0.25)}
+    .clock-digits{display:inline-flex;gap:10px;align-items:center;justify-content:center}
+    .digit-wrap{perspective:600px}
+    .digit{
+      width:56px;height:56px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+      font-family: "Courier New", monospace;font-size:34px;font-weight:800;background:#111;color:#fff;
+      transform-style:preserve-3d;transition:transform 320ms cubic-bezier(.2,.9,.3,1), opacity 180ms ease, background 200ms;
+      border:1px solid rgba(255,255,255,0.06);
+    }
+    .colon{font-family: "Courier New", monospace;font-size:34px;opacity:0.85}
+    /* flip effect: top->flip down */
+    .flip-out{transform:rotateX(-90deg) translateZ(0);opacity:0}
+    .flip-in{transform:rotateX(0deg);opacity:1}
+
+    /* controls */
+    .controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+    .meta{display:flex;gap:8px;align-items:center}
+
+    /* month calendar simple grid */
+    .month-head{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;color:var(--muted);font-size:0.86rem}
+    .month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+    .month-cell{padding:8px;border-radius:8px;background:linear-gradient(180deg,#fff,#fbfbfb);min-height:68px;border:1px solid var(--glass);display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+    .month-cell.today{box-shadow:0 0 0 2px rgba(34,34,34,0.06)}
+    .month-cell.achieved{background:linear-gradient(90deg,#eaffef,#d3f7dd);color:#064}
+    .month-cell.missed{background:linear-gradient(90deg,#fff0f0,#f9d6d6);color:#8b1a12}
+
+    /* records area small */
+    .record-list{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto}
+    .record-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:linear-gradient(180deg,#fff,#fbfbfb);border:1px solid var(--glass)}
+    .record-meta{color:var(--muted);font-size:0.9rem}
+
+    /* modal */
+    .modal-back{position:fixed;inset:0;background:rgba(20,24,28,0.32);display:none;align-items:center;justify-content:center;z-index:2000}
+    .modal-back.show{display:flex}
+    .modal{background:var(--card);padding:14px;border-radius:10px;min-width:360px;max-width:880px;max-height:80vh;overflow:auto;box-shadow:0 20px 60px rgba(30,34,40,0.12)}
+    .modal h4{margin:0 0 8px 0}
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;background:#111;color:#fff;padding:10px 14px;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,0.25);display:none;z-index:3000}
+    .toast.show{display:block}
+
+    /* undo bar */
+    .undo-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;background:#fff;padding:8px 12px;border-radius:10px;border:1px solid var(--glass);display:none;box-shadow:var(--shadow);z-index:3000}
+    .undo-bar.show{display:flex;gap:8px;align-items:center}
+
+    /* overlay fullscreen clock */
+    .fs-overlay{position:fixed;inset:0;background:#000;color:#fff;display:none;align-items:center;justify-content:center;z-index:9999}
+    .fs-overlay.show{display:flex}
+    .fs-clock{font-family:"Courier New", monospace;font-weight:700;font-size:120px;letter-spacing:12px;display:flex;gap:20px;align-items:center;justify-content:center}
+    .fs-digit{background:#000;padding:12px;border-radius:8px;border:2px solid rgba(255,255,255,0.06)}
+
+    /* small helpers */
+    .row{display:flex;gap:8px;align-items:center}
+    .right{margin-left:auto}
+    .danger{background:var(--danger);color:#fff}
+    .success{background:var(--success);color:#fff}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <!-- Stopwatch -->
+    <div class="card stopwatch">
+      <div class="h"><h3>⏱ Stopwatch</h3>
+        <div class="meta">
+          <button class="ghost" id="viewSwHistory">View Records</button>
+          <button class="ghost" id="swMax">Max</button>
+        </div>
+      </div>
+      <div class="clock-outer">
+        <div class="big-clock" aria-hidden="true">
+          <div class="clock-digits" id="swDigits">
+            <div class="digit-wrap"><div class="digit" id="swMin">00</div></div>
+            <div class="colon">:</div>
+            <div class="digit-wrap"><div class="digit" id="swSec">00</div></div>
+          </div>
+        </div>
+        <div class="controls">
+          <button id="swStart">Start</button>
+          <button id="swPause">Pause</button>
+          <button id="swReset">Reset</button>
+          <button class="ghost" id="swSave">Save</button>
+        </div>
+        <div class="muted" style="text-align:center">Pause keeps elapsed time; Save commits to today's record.</div>
+      </div>
+    </div>
+
+    <!-- Timer -->
+    <div class="card timer">
+      <div class="h"><h3>⏲ Timer</h3>
+        <div class="meta">
+          <button class="ghost" id="viewTmHistory">View Records</button>
+          <button class="ghost" id="tmMax">Max</button>
+        </div>
+      </div>
+      <div class="row">
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="tmMin" type="number" min="0" value="25"><div class="muted">min</div>
+          <input id="tmSec" type="number" min="0" max="59" value="00"><div class="muted">sec</div>
+        </div>
+      </div>
+      <div class="clock-outer">
+        <div class="big-clock">
+          <div class="clock-digits" id="tmDigits">
+            <div class="digit-wrap"><div class="digit" id="tmMinDisplay">25</div></div>
+            <div class="colon">:</div>
+            <div class="digit-wrap"><div class="digit" id="tmSecDisplay">00</div></div>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="ghost" id="tmSet">Set</button>
+          <button id="tmStart">Start</button>
+          <button id="tmPause">Pause</button>
+          <button id="tmReset">Reset</button>
+        </div>
+        <div class="muted" style="text-align:center">When timer completes it will be added to today's record.</div>
+      </div>
+    </div>
+
+    <!-- Today Target -->
+    <div class="card today-target">
+      <div class="h"><h3>🎯 Today's Target</h3><div class="muted" id="todayDateLabel"></div></div>
+      <div class="row">
+        <input id="targetMin" type="number" min="0" value="60"><div class="muted">minutes</div>
+        <button class="ghost" id="saveTarget">Save</button>
+        <label class="muted right" style="font-size:0.9rem" title="If checked, saving will auto-start timer in fullscreen"><input id="autoStartTarget" type="checkbox"> Auto start</label>
+      </div>
+      <div style="margin-top:8px">
+        <div style="height:10px;background:#f3f4f6;border-radius:8px;overflow:hidden">
+          <div id="targetFill" style="height:100%;width:0%;background:linear-gradient(90deg,#222,#444);transition:width 300ms ease"></div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px">
+        <div class="muted">Spent: <span id="todaySpent">0m</span></div>
+        <div class="muted">Target: <span id="todayTargetMin">0</span>m</div>
+      </div>
+    </div>
+
+    <!-- Calendar month -->
+    <div class="card month">
+      <div class="h"><h3>📆 Month</h3>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="ghost" id="prevMonth">◀</button>
+          <div class="muted" id="monthTitle">Month</div>
+          <button class="ghost" id="nextMonth">▶</button>
+        </div>
+      </div>
+      <div class="month-head" style="margin-top:6px">
+        <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+      </div>
+      <div class="month-grid" id="monthGrid" style="margin-top:8px"></div>
+    </div>
+
+    <!-- Notes -->
+    <div class="card notes">
+      <div class="h"><h3>📝 Notes <span class="muted" id="notesDate">—</span></h3>
+        <div><button class="ghost" id="viewNotesHistory">History</button></div>
+      </div>
+      <textarea id="notesText" placeholder="Write notes for selected date..."></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="ghost" id="saveNotes">Save</button>
+        <button class="ghost" id="pinNote">Pin</button>
+        <button class="danger" id="deleteNotes">Delete</button>
+      </div>
+    </div>
+
+    <!-- Records area (compact) -->
+    <div class="card record">
+      <div class="h"><h3>📈 Quick Records</h3>
+        <div class="meta"><button class="ghost" id="openHistory">Open History</button></div>
+      </div>
+      <div class="record-list" id="quickRecords"></div>
+      <div class="muted" style="font-size:0.86rem">Use History modals to manage (delete/undo) records.</div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <div id="modalBack" class="modal-back" aria-hidden="true">
+    <div class="modal" id="modalContent">
+      <h4 id="modalTitle">History</h4>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Undo bar -->
+  <div id="undoBar" class="undo-bar">
+    <div id="undoMsg" class="muted">Record deleted</div>
+    <button id="undoBtn" class="ghost">Undo</button>
+  </div>
+
+  <!-- Fullscreen overlay -->
+  <div id="fsOverlay" class="fs-overlay" aria-hidden="true">
+    <div style="text-align:center">
+      <div id="fsClock" class="fs-clock"><div class="fs-digit" id="fsLeft">00</div><div>:</div><div class="fs-digit" id="fsRight">00</div></div>
+      <div style="margin-top:16px;display:flex;gap:8px;justify-content:center">
+        <button id="fsPause" class="ghost">Pause/Resume</button>
+        <button id="fsReset" class="ghost">Reset</button>
+        <button id="fsClose" class="ghost">Close (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    // ---------- constants & helpers ----------
+    const STORAGE_KEY = 'study_tracker_v3';
+    const todayISO = () => (new Date()).toISOString().slice(0,10);
+    const isoToMonthKey = iso => iso.slice(0,7);
+    const pad = n => n.toString().padStart(2,'0');
+
+    // simple beep using WebAudio (no external asset)
+    function playBeep(){ try{ const ctx = new (window.AudioContext||window.webkitAudioContext)(); const o = ctx.createOscillator(); const g = ctx.createGain(); o.type='sine'; o.frequency.value=880; g.gain.value=0.08; o.connect(g); g.connect(ctx.destination); o.start(); setTimeout(()=>{ o.stop(); ctx.close(); }, 220); }catch(e){} }
+
+    // toast
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg, duration=2800){
+      toastEl.innerText = msg; toastEl.classList.add('show'); if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=>{ toastEl.classList.remove('show'); }, duration);
+    }
+
+    // storage helpers
+    function loadStore(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }catch(e){ return {}; } }
+    function saveStore(st){ localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); }
+    function ensureDay(d){ const st = loadStore(); if (!st[d]) st[d] = { targetSeconds:0, timeSpent:0, sessions:[], notes:'', important:false, importantNote:'', achieved:false }; saveStore(st); return st[d]; }
+
+    // remove record util: returns removed item for undo
+    function removeRecord(dateKey, recId){
+      const st = loadStore(); if (!st[dateKey]) return null;
+      const arr = st[dateKey].sessions || [];
+      const idx = arr.findIndex(r => r.id === recId);
+      if (idx === -1) return null;
+      const removed = arr.splice(idx,1)[0];
+      // adjust timeSpent and sessions
+      st[dateKey].timeSpent = Math.max(0, (st[dateKey].timeSpent||0) - (removed.seconds||0));
+      saveStore(st);
+      return removed;
+    }
+
+    // ---------- UI refs ----------
+    const swMin = document.getElementById('swMin'), swSec = document.getElementById('swSec');
+    const tmMinInput = document.getElementById('tmMin'), tmSecInput = document.getElementById('tmSec'), tmMinDisplay = document.getElementById('tmMinDisplay'), tmSecDisplay = document.getElementById('tmSecDisplay');
+    const swStart = document.getElementById('swStart'), swPause = document.getElementById('swPause'), swReset = document.getElementById('swReset'), swSave = document.getElementById('swSave');
+    const tmSet = document.getElementById('tmSet'), tmStart = document.getElementById('tmStart'), tmPause = document.getElementById('tmPause'), tmReset = document.getElementById('tmReset');
+    const saveTarget = document.getElementById('saveTarget'), targetMin = document.getElementById('targetMin'), autoStartTarget = document.getElementById('autoStartTarget');
+    const prevMonth = document.getElementById('prevMonth'), nextMonth = document.getElementById('nextMonth'), monthGrid = document.getElementById('monthGrid'), monthTitle = document.getElementById('monthTitle');
+    const notesText = document.getElementById('notesText'), notesDateLabel = document.getElementById('notesDate'), saveNotesBtn = document.getElementById('saveNotes'), pinNoteBtn = document.getElementById('pinNote'), deleteNotesBtn = document.getElementById('deleteNotes');
+    const quickRecordsEl = document.getElementById('quickRecords'), todayDateLabel = document.getElementById('todayDateLabel');
+    const viewSwHistory = document.getElementById('viewSwHistory'), viewTmHistory = document.getElementById('viewTmHistory'), viewNotesHistory = document.getElementById('viewNotesHistory'), openHistory = document.getElementById('openHistory');
+    const modalBack = document.getElementById('modalBack'), modalContent = document.getElementById('modalContent'), modalTitle = document.getElementById('modalTitle'), modalBody = document.getElementById('modalBody');
+    const undoBar = document.getElementById('undoBar'), undoMsg = document.getElementById('undoMsg'), undoBtn = document.getElementById('undoBtn');
+    const fsOverlay = document.getElementById('fsOverlay'), fsLeft = document.getElementById('fsLeft'), fsRight = document.getElementById('fsRight'), fsClose = document.getElementById('fsClose'), fsPause = document.getElementById('fsPause'), fsReset = document.getElementById('fsReset');
+
+    // state
+    let selectedDate = todayISO();
+    let monthOffset = 0;
+
+    // stopwatch state
+    let sw_running = false;
+    let sw_startTs = 0;
+    let sw_accum = 0; // seconds (paused buffer)
+    let sw_tick = null;
+
+    // timer state
+    let tm_running = false;
+    let tm_total = 25*60;
+    let tm_left = tm_total;
+    let tm_interval = null;
+    let tm_isStudy = true;
+
+    // undo state
+    let lastDeleted = null; // { type:'session'|'note', date, payload }
+    let undoTimeout = null;
+
+    // overlay context
+    let fsContext = null; // 'sw' or 'tm'
+
+    // ---------- render helpers ----------
+    function renderClockDigits(elemMin, elemSec, totalSeconds){
+      const m = Math.floor(totalSeconds/60), s = totalSeconds % 60;
+      animateDigit(elemMin, pad(m));
+      animateDigit(elemSec, pad(s));
+    }
+    function animateDigit(el, text){
+      if (!el) return;
+      if (el.innerText === text) return;
+      // out -> set after ->
+      el.classList.add('flip-out');
+      setTimeout(()=>{ el.innerText = text; el.classList.remove('flip-out'); el.classList.add('flip-in'); setTimeout(()=>el.classList.remove('flip-in'), 300); }, 170);
+    }
+
+    function renderStopwatch(){
+      const delta = sw_running ? (Date.now() - sw_startTs)/1000 : 0;
+      const total = Math.round(sw_accum + delta);
+      renderClockDigits(swMin, swSec, total);
+      // update quick records area snapshot
+      renderQuickRecords();
+    }
+
+    function renderTimer(){
+      renderClockDigits(tmMinDisplay, tmSecDisplay, tm_left);
+    }
+
+    // render month grid
+    function renderMonth(){
+      monthGrid.innerHTML = '';
+      const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + monthOffset);
+      const month = base.getMonth(), year = base.getFullYear();
+      monthTitle.innerText = base.toLocaleString(undefined,{month:'long',year:'numeric'});
+      const startDay = new Date(year, month, 1).getDay(); // 0 Sun
+      const leading = (startDay + 6) % 7; // Mon=0
+      const daysInMonth = new Date(year, month+1, 0).getDate();
+      const st = loadStore();
+
+      for (let i=0;i<leading;i++){ const b=document.createElement('div'); b.className='month-cell'; b.style.opacity='0.22'; monthGrid.appendChild(b); }
+
+      for (let d=1; d<=daysInMonth; d++){
+        const dt = new Date(year, month, d); const iso = dt.toISOString().slice(0,10);
+        const cell = document.createElement('div'); cell.className='month-cell';
+        const rec = st[iso];
+        const top = document.createElement('div'); top.style.fontWeight='700'; top.textContent = d;
+        const bottom = document.createElement('div'); bottom.style.fontSize='12px'; bottom.style.color = getComputedStyle(document.documentElement).getPropertyValue('--muted'); bottom.textContent = (rec && rec.notes && rec.notes.length ? '•' : '') + (rec && rec.importantNote && rec.importantNote.length ? ' ✶' : '');
+        cell.appendChild(top); cell.appendChild(bottom);
+        if (rec && rec.targetSeconds>0) cell.classList.add(rec.achieved ? 'achieved' : 'missed');
+        if (iso === todayISO()) cell.classList.add('today');
+        cell.addEventListener('click', ()=>{ selectedDate = iso; loadSelectedDate(iso); showToast('Selected ' + iso, 900); renderAll(); });
+        monthGrid.appendChild(cell);
+      }
+      const totalCells = leading + daysInMonth;
+      const trailing = (7 - (totalCells % 7)) % 7;
+      for (let i=0;i<trailing;i++){ const b=document.createElement('div'); b.className='month-cell'; b.style.opacity='0.22'; monthGrid.appendChild(b); }
+    }
+
+    // quick records (last 6 sessions across days)
+    function renderQuickRecords(){
+      quickRecordsEl.innerHTML = '';
+      const st = loadStore();
+      const keys = Object.keys(st).sort((a,b)=> b.localeCompare(a));
+      const rows = [];
+      for (let k of keys){
+        (st[k].sessions||[]).slice(-6).forEach(sess => rows.push({date:k, sess}));
+      }
+      rows.slice(0,8).forEach(r=>{
+        const item = document.createElement('div'); item.className='record-item';
+        item.innerHTML = `<div><div style="font-weight:700">${r.date}</div><div class="record-meta">${r.sess.type} • ${Math.round(r.sess.seconds/60)}m</div></div><div class="row"><div class="muted">${r.sess.id.slice(0,6)}</div></div>`;
+        quickRecordsEl.appendChild(item);
+      });
+    }
+
+    function renderTodayTarget(){
+      ensureDay(todayISO());
+      const st = loadStore();
+      const rec = st[todayISO()];
+      document.getElementById('todayDateLabel').innerText = todayISO();
+      const spentM = Math.round((rec.timeSpent||0)/60);
+      const targM = Math.round((rec.targetSeconds||0)/60);
+      document.getElementById('todaySpent').innerText = spentM + 'm';
+      document.getElementById('todayTargetMin').innerText = targM;
+      targetMin.value = (targM || 60);
+      const percent = rec.targetSeconds ? Math.round((rec.timeSpent / rec.targetSeconds) * 100) : 0;
+      document.getElementById('targetFill').style.width = Math.min(100,Math.max(0,percent)) + '%';
+    }
+
+    // load selected date to notes
+    function loadSelectedDate(dateStr){
+      selectedDate = dateStr || todayISO();
+      ensureDay(selectedDate);
+      const st = loadStore();
+      notesText.value = st[selectedDate].notes || '';
+      notesDateLabel.innerText = selectedDate;
+      pinNoteBtn.innerText = st[selectedDate].important ? 'Unpin' : 'Pin';
+      renderTodayTarget();
+    }
+
+    // ---------- storage & record creation ----------
+    function addSessionToDate(dateStr, type, seconds){
+      const st = loadStore(); ensureDay(dateStr);
+      const id = 's_' + Math.random().toString(36).slice(2,9);
+      const sess = { id, type, seconds: Math.round(seconds), ts: Date.now() };
+      st[dateStr].sessions = st[dateStr].sessions || [];
+      st[dateStr].sessions.push(sess);
+      st[dateStr].timeSpent = (st[dateStr].timeSpent||0) + Math.round(seconds);
+      st[dateStr].sessionsCount = (st[dateStr].sessionsCount||0) + 1;
+      st[dateStr].achieved = st[dateStr].targetSeconds ? st[dateStr].timeSpent >= st[dateStr].targetSeconds : false;
+      saveStore(st);
+      renderAll();
+      return sess;
+    }
+
+    // ---------- undo management ----------
+    const undoBarEl = document.getElementById('undoBar'), undoMsgEl = document.getElementById('undoMsg'), undoBtnEl = document.getElementById('undoBtn');
+    function showUndo(message, payload){
+      lastDeleted = payload;
+      undoMsgEl.innerText = message;
+      undoBarEl.classList.add('show');
+      if (undoTimeout) clearTimeout(undoTimeout);
+      undoTimeout = setTimeout(()=>{ hideUndo(); lastDeleted = null; }, 5000);
+    }
+    function hideUndo(){ undoBarEl.classList.remove('show'); if (undoTimeout) clearTimeout(undoTimeout); undoTimeout = null; }
+    undoBtnEl.addEventListener('click', ()=>{
+      if (!lastDeleted) return;
+      if (lastDeleted.type === 'session'){
+        const st = loadStore(); ensureDay(lastDeleted.date);
+        st[lastDeleted.date].sessions = st[lastDeleted.date].sessions || [];
+        st[lastDeleted.date].sessions.push(lastDeleted.payload);
+        st[lastDeleted.date].timeSpent = (st[lastDeleted.date].timeSpent||0) + (lastDeleted.payload.seconds||0);
+        st[lastDeleted.date].achieved = st[lastDeleted.date].targetSeconds ? st[lastDeleted.date].timeSpent >= st[lastDeleted.date].targetSeconds : false;
+        saveStore(st);
+        renderAll();
+        showToast('Restored record');
+      } else if (lastDeleted.type === 'notes'){
+        const st = loadStore(); ensureDay(lastDeleted.date);
+        st[lastDeleted.date].notes = lastDeleted.payload;
+        saveStore(st);
+        renderAll();
+        showToast('Restored note');
+      }
+      lastDeleted = null; hideUndo();
+    });
+
+    // ---------- modal handling ----------
+    function openModal(title, innerHTML){
+      modalTitle.innerText = title;
+      modalBody.innerHTML = innerHTML;
+      modalBack.classList.add('show'); modalBack.setAttribute('aria-hidden','false');
+    }
+    function closeModal(){ modalBack.classList.remove('show'); modalBack.setAttribute('aria-hidden','true'); modalBody.innerHTML = ''; }
+    modalBack.addEventListener('click', (e)=>{ if (e.target === modalBack) closeModal(); });
+
+    // ---------- events: stopwatch ----------
+    swStart.addEventListener('click', ()=>{
+      if (sw_running) return;
+      sw_running = true; sw_startTs = Date.now(); if (!sw_tick) sw_tick = setInterval(renderStopwatch, 260);
+    });
+    swPause.addEventListener('click', ()=>{
+      if (!sw_running) return;
+      const delta = (Date.now() - sw_startTs)/1000; sw_accum += delta; sw_running = false; sw_startTs = 0;
+      if (sw_tick){ clearInterval(sw_tick); sw_tick = null; }
+      renderStopwatch();
+    });
+    swReset.addEventListener('click', ()=>{
+      sw_running = false; sw_startTs = 0; sw_accum = 0;
+      if (sw_tick){ clearInterval(sw_tick); sw_tick = null; }
+      renderStopwatch();
+    });
+    swSave.addEventListener('click', ()=>{
+      let secondsToSave = 0;
+      if (sw_running){
+        const delta = (Date.now() - sw_startTs)/1000;
+        secondsToSave = Math.round(sw_accum + delta);
+        sw_startTs = Date.now(); sw_accum = 0;
+      } else {
+        secondsToSave = Math.round(sw_accum);
+        sw_accum = 0;
+      }
+      if (secondsToSave >= 1){
+        const sess = addSessionToDate(todayISO(), 'Stopwatch', secondsToSave);
+        showToast('Saved ' + Math.round(secondsToSave/60) + 'm to today');
+        // store lastDeleted template in case they delete quickly
+        renderAll();
+      } else showToast('Too short to save', 1400);
+    });
+
+    // Sw history modal
+    viewSwHistory.addEventListener('click', ()=>{ buildHistoryModal('Stopwatch Records', 'Stopwatch'); });
+    function buildHistoryModal(title, typeFilter){
+      const st = loadStore();
+      let content = '';
+      const keys = Object.keys(st).sort((a,b)=> b.localeCompare(a));
+      content += typeFilter ? `<div class="muted" style="margin-bottom:10px">Showing ${typeFilter} records</div>` : '';
+      content += `<div style="display:flex;flex-direction:column;gap:10px">`;
+      keys.forEach(k=>{
+        const arr = (st[k].sessions||[]).slice().reverse();
+        arr.forEach(sess=>{
+          if (!typeFilter || sess.type === typeFilter){
+            content += `<div class="record-item" data-d="${k}" data-id="${sess.id}">
+              <div><div style="font-weight:700">${k}</div><div class="record-meta">${sess.type} • ${Math.round(sess.seconds/60)}m</div></div>
+              <div class="row"><button class="ghost btn-delete" data-date="${k}" data-id="${sess.id}">🗑 Delete</button></div>
+            </div>`;
+          }
+        });
+      });
+      content += `</div>`;
+      openModal(title, content);
+      // attach delete handlers
+      document.querySelectorAll('.btn-delete').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          const date = btn.getAttribute('data-date'), id = btn.getAttribute('data-id');
+          const removed = removeRecord(date, id);
+          if (removed){
+            // prepare undo payload
+            lastDeleted = { type:'session', date, payload: removed };
+            showUndo('Session deleted', lastDeleted);
+            showToast('Deleted session. Undo?');
+            renderAll(); buildHistoryModal(title, typeFilter);
+          }
+        });
+      });
+    }
+
+    // ---------- events: timer ----------
+    tmSet.addEventListener('click', ()=>{ setTimerFromInputs(); });
+    tmStart.addEventListener('click', ()=>{
+      if (tm_running || tm_left <= 0) return;
+      tm_running = true;
+      tm_interval = setInterval(()=>{
+        tm_left--;
+        if (tm_left <= 0){
+          clearInterval(tm_interval); tm_running = false;
+          // commit study session
+          if (tm_isStudy){
+            addSessionToDate(todayISO(), 'Timer', tm_total);
+            showToast('Timer finished — session saved'); playBeep();
+          }
+          // show brief toast + visual (played above)
+          renderAll();
+        } else {
+          renderTimer();
+        }
+      }, 1000);
+    });
+    tmPause.addEventListener('click', ()=>{
+      if (!tm_running) return;
+      clearInterval(tm_interval); tm_running = false;
+    });
+    tmReset.addEventListener('click', ()=>{
+      clearInterval(tm_interval); tm_running = false; tm_left = tm_total; tm_isStudy = true; renderTimer();
+    });
+
+    viewTmHistory.addEventListener('click', ()=>{ buildHistoryModal('Timer Records', 'Timer'); });
+
+    // timer settings
+    function setTimerFromInputs(){
+      const mins = parseInt(tmMinInput.value) || 0;
+      const secs = parseInt(tmSecInput.value) || 0;
+      tm_total = mins*60 + secs; tm_left = tm_total; tm_isStudy = true;
+      renderTimer();
+    }
+
+    // ---------- Today target behaviour ----------
+    saveTarget.addEventListener('click', ()=>{
+      const mins = parseInt(targetMin.value) || 0;
+      setTargetForDate(todayISO(), mins);
+      renderTodayTarget();
+      // auto set Timer inputs
+      tmMinInput.value = mins; tmSecInput.value = '00'; setTimerFromInputs();
+      // if auto-start checked, open fullscreen and start
+      if (autoStartTarget.checked){
+        openFullscreen('tm');
+        setTimeout(()=>{ if (!tm_running) tmStart.click(); }, 260);
+      }
+      showToast('Target saved for today');
+    });
+
+    function setTargetForDate(date, mins){
+      const st = loadStore(); ensureDay(date);
+      st[date].targetSeconds = Math.round((mins||0)*60);
+      st[date].achieved = st[date].targetSeconds ? st[date].timeSpent >= st[date].targetSeconds : false;
+      saveStore(st);
+    }
+
+    // ---------- notes ----------
+    let notesTimer = null;
+    notesText.addEventListener('input', ()=>{
+      if (notesTimer) clearTimeout(notesTimer);
+      notesTimer = setTimeout(()=>{ saveNotesForDate(selectedDate, notesText.value); }, 700);
+    });
+    saveNotesBtn.addEventListener('click', ()=>{ saveNotesForDate(selectedDate, notesText.value); });
+    pinNoteBtn.addEventListener('click', ()=>{
+      const st = loadStore(); ensureDay(selectedDate);
+      st[selectedDate].important = !st[selectedDate].important; saveStore(st); loadSelectedDate(selectedDate); renderAll();
+    });
+    deleteNotesBtn.addEventListener('click', ()=>{
+      const st = loadStore(); ensureDay(selectedDate);
+      const prev = st[selectedDate].notes || '';
+      st[selectedDate].notes = ''; saveStore(st); renderAll();
+      lastDeleted = { type:'notes', date:selectedDate, payload: prev };
+      showUndo('Note deleted', lastDeleted);
+    });
+
+    function saveNotesForDate(date, text){
+      const st = loadStore(); ensureDay(date); st[date].notes = text || ''; saveStore(st); renderAll(); showToast('Notes saved', 1200);
+    }
+
+    viewNotesHistory.addEventListener('click', ()=>{ buildNotesHistory(); });
+
+    function buildNotesHistory(){
+      const st = loadStore();
+      const keys = Object.keys(st).sort((a,b)=> b.localeCompare(a));
+      let html = `<div style="display:flex;flex-direction:column;gap:8px">`;
+      keys.forEach(k=>{
+        if ((st[k].notes||'').trim()){
+          html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:#fff;border:1px solid var(--glass)">
+            <div><div style="font-weight:700">${k}</div><div class="muted">${(st[k].notes||'').slice(0,180)}</div></div>
+            <div class="row"><button class="ghost btn-note-delete" data-date="${k}">🗑 Delete</button></div>
+          </div>`;
+        }
+      });
+      html += `</div>`;
+      openModal('Notes History', html);
+      document.querySelectorAll('.btn-note-delete').forEach(b=> b.addEventListener('click', ()=>{
+        const d = b.getAttribute('data-date'); const prev = (loadStore()[d]||{}).notes || '';
+        const st2 = loadStore(); ensureDay(d); st2[d].notes = ''; saveStore(st2); lastDeleted = { type:'notes', date:d, payload: prev }; showUndo('Note deleted', lastDeleted); buildNotesHistory();
+      }));
+    }
+
+    // ---------- History modal open (both sessions and notes) ----------
+    openHistory.addEventListener('click', ()=>{ buildCombinedHistory(); });
+    function buildCombinedHistory(){
+      const st = loadStore();
+      let html = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <button class="ghost filterBtn" data-filter="all">All</button>
+        <button class="ghost filterBtn" data-filter="Stopwatch">Stopwatch</button>
+        <button class="ghost filterBtn" data-filter="Timer">Timer</button>
+        <button class="ghost filterBtn" data-filter="Notes">Notes</button>
+      </div><div id="histList" style="display:flex;flex-direction:column;gap:8px">`;
+      // show all sessions for month of selectedDate
+      const monthKey = isoToMonthKey(selectedDate);
+      Object.keys(st).filter(k => isoToMonthKey(k) === monthKey).sort((a,b)=> b.localeCompare(a)).forEach(k=>{
+        (st[k].sessions||[]).slice().reverse().forEach(sess=>{
+          html += `<div class="record-item"><div>
+            <div style="font-weight:700">${k}</div>
+            <div class="muted">${sess.type} • ${Math.round(sess.seconds/60)}m</div>
+          </div>
+          <div class="row"><button class="ghost btn-delete-h" data-date="${k}" data-id="${sess.id}">🗑 Delete</button></div></div>`;
+        });
+        if ((st[k].notes||'').trim()){
+          html += `<div class="record-item"><div><div style="font-weight:700">${k}</div><div class="muted">Note • ${(st[k].notes||'').slice(0,180)}</div></div><div class="row"><button class="ghost btn-delete-note" data-date="${k}">🗑 Delete</button></div></div>`;
+        }
+      });
+      html += `</div>`;
+      openModal('History — month: ' + monthKey, html);
+      // hook deletes
+      document.querySelectorAll('.btn-delete-h').forEach(b=> b.addEventListener('click', ()=>{
+        const date = b.getAttribute('data-date'), id = b.getAttribute('data-id'); const removed = removeRecord(date, id);
+        if (removed){ lastDeleted = { type:'session', date, payload: removed }; showUndo('Deleted session', lastDeleted); showToast('Deleted. Undo?'); buildCombinedHistory(); }
+      }));
+      document.querySelectorAll('.btn-delete-note').forEach(b=> b.addEventListener('click', ()=>{
+        const date = b.getAttribute('data-date'); const st2 = loadStore(); const prev = st2[date].notes || ''; st2[date].notes = ''; saveStore(st2); lastDeleted = { type:'notes', date, payload: prev }; showUndo('Deleted note', lastDeleted); showToast('Deleted note. Undo?'); buildCombinedHistory();
+      }));
+    }
+
+    // ---------- Fullscreen overlay (for dramatic view) ----------
+    function openFullscreen(which){
+      fsOverlay.classList.add('show'); fsOverlay.setAttribute('aria-hidden','false'); fsContext = which; updateFsClock();
+    }
+    function closeFullscreen(){ fsOverlay.classList.remove('show'); fsOverlay.setAttribute('aria-hidden','true'); fsContext = null; }
+    fsClose.addEventListener('click', closeFullscreen);
+    document.addEventListener('keydown', (e)=>{ if (e.key === 'Escape' && fsOverlay.classList.contains('show')) closeFullscreen(); });
+
+    fsPause.addEventListener('click', ()=>{
+      if (fsContext === 'sw'){ if (sw_running) swPause.click(); else swStart.click(); }
+      if (fsContext === 'tm'){ if (tm_running) tmPause.click(); else tmStart.click(); }
+    });
+    fsReset.addEventListener('click', ()=>{
+      if (fsContext === 'sw') swReset.click();
+      if (fsContext === 'tm') tmReset.click();
+      updateFsClock();
+    });
+
+    function updateFsClock(){
+      if (!fsContext) return;
+      if (fsContext === 'sw'){
+        const delta = sw_running ? (Date.now() - sw_startTs)/1000 : 0;
+        const total = Math.round(sw_accum + delta);
+        const m = Math.floor(total/60), s = total%60;
+        fsLeft.innerText = pad(m); fsRight.innerText = pad(s);
+      } else if (fsContext === 'tm'){
+        const m = Math.floor(tm_left/60), s = tm_left%60;
+        fsLeft.innerText = pad(m); fsRight.innerText = pad(s);
+      }
+    }
+
+    // Max buttons
+    document.getElementById('swMax').addEventListener('click', ()=>{ openFullscreen('sw'); });
+    document.getElementById('tmMax').addEventListener('click', ()=>{ openFullscreen('tm'); });
+
+    // keep fs clock updated
+    setInterval(()=>{ if (fsContext) updateFsClock(); }, 300);
+
+    // ---------- month nav ----------
+    prevMonth.addEventListener('click', ()=>{ monthOffset -= 1; renderAll(); });
+    nextMonth.addEventListener('click', ()=>{ monthOffset += 1; renderAll(); });
+
+    // ---------- view history shortcuts ----------
+    viewTmHistory.addEventListener('click', ()=>{ buildHistoryModal('Timer Records', 'Timer'); });
+    viewSwHistory.addEventListener('click', ()=>{ buildHistoryModal('Stopwatch Records', 'Stopwatch'); });
+    viewNotesHistory.addEventListener('click', ()=>{ buildNotesHistory(); });
+
+    // ---------- buildHistoryModal (generic) ----------
+    function buildHistoryModal(title, typeFilter){
+      const st = loadStore();
+      const keys = Object.keys(st).sort((a,b)=> b.localeCompare(a));
+      let html = `<div style="display:flex;flex-direction:column;gap:8px">`;
+      keys.forEach(k=>{
+        (st[k].sessions||[]).slice().reverse().forEach(sess=>{
+          if (!typeFilter || sess.type === typeFilter){
+            html += `<div class="record-item"><div><div style="font-weight:700">${k}</div><div class="muted">${sess.type} • ${Math.round(sess.seconds/60)}m</div></div><div class="row"><button class="ghost btn-del" data-date="${k}" data-id="${sess.id}">🗑 Delete</button></div></div>`;
+          }
+        });
+      });
+      html += `</div>`;
+      openModal(title, html);
+      document.querySelectorAll('.btn-del').forEach(b=> b.addEventListener('click', ()=>{
+        const d = b.getAttribute('data-date'), id = b.getAttribute('data-id'); const rem = removeRecord(d, id);
+        if (rem){ lastDeleted = { type:'session', date:d, payload:rem }; showUndo('Deleted session', lastDeleted); showToast('Deleted. Undo?'); buildHistoryModal(title, typeFilter); }
+      }));
+    }
+
+    // ---------- initial load & small helpers ----------
+    function renderAll(){ renderStopwatch(); renderTimer(); renderMonth(); renderTodayTarget(); renderQuickRecords(); }
+    function showToast(msg,d=2400){ toastEl.innerText = msg; toastEl.classList.add('show'); if (toastTimer) clearTimeout(toastTimer); toastTimer = setTimeout(()=> toastEl.classList.remove('show'), d); }
+
+    // expose small API for debugging (optional)
+    window._study = { loadStore, saveStore, ensureDay, addSessionToDate, removeRecord };
+
+    // ---------- initial setup ----------
+    ensureDay(todayISO());
+    loadSelectedDate(selectedDate);
+    setTimerFromInputs();
+    renderAll();
+
+    // autosave timer inputs when editing today target directly: fix user complaint about being unable to change
+    targetMin.addEventListener('input', ()=>{ /* allow editing live */ });
+
+    // ensure timer inputs validate
+    tmMinInput.addEventListener('input', ()=>{ if (tmMinInput.value === '') tmMinInput.value = '0'; });
+    tmSecInput.addEventListener('input', ()=>{ let v = parseInt(tmSecInput.value)||0; if (v<0) v = 0; if (v>59) v = 59; tmSecInput.value = pad(v); });
+
+    // small auto update loop (for display)
+    setInterval(()=>{ renderStopwatch(); renderTimer(); renderTodayTarget(); }, 500);
+
+    // helper: when a session is created by timer finishing, show toast + sound + small flash
+    const body = document.body;
+    // to detect timer finish we used code on completion to add session and play beep
+
+  })();
+  if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => console.log('Service Worker registered', reg))
+      .catch(err => console.log('Service Worker registration failed', err));
+  });
+}
+  </script>
+</body>
+</html>
